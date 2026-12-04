@@ -1,0 +1,7 @@
+# Forge modeling and animation
+
+For an architecture proposal or a review of implementation drift, use the installed EGM review or drift-report skill with a fresh reviewer. Give it the proposed design, relevant source paths and acceptance criteria. For a visual regression, use the debugging skill to isolate the first bad stage and the matched renders below to judge the result.
+
+- @geometry owns the affected pipeline stage. Identify the checkout, input, normal CLI entry point and output. For builds from sheets, follow MODEL_FROM_SHEET.md, inspect the planning views and assign parts before building. For tooling fixes, preserve the source asset and implement the change at the stage that introduces the defect.
+- @reference works in parallel on visual evidence. Match the reference and render by view, scale and crop. For example, check a plate's silhouette from the front and its attachment from the side or back. Include the existing Tripo comparison when relevant, and label angles the source drawing leaves unknown.
+- @verifier independently runs the affected entry point. For geometry or material work, open the final renders and compare full views and close-ups against the reference. Use reference-critique and surface-check where applicable. For animation, inspect the resulting motion on the target rig. Post artifact paths, the view or frame showing each finding, and the checks actually run.

@@ -1,0 +1,44 @@
+# Gemini toolkit for Mitch’s Mac and Windows PC
+
+## Daily use
+
+Open Terminal or PowerShell in your working folder and type `clg`. The picker lists its immediate visible subfolders. Type `.` for the folder you are in. `clg --doctor` checks sign-in and access to the two model IDs. `agy` opens a single agent when a quick question only needs one.
+
+For a Forge architecture review, ask for a fresh EGM reviewer to compare the proposal with source paths. For a single bad model, give the Forge team the reference sheet, model revision, failing view and expected result. For a website, ask the web team to reproduce the user interaction at desktop and mobile widths. To check a project that uses Google’s DESIGN.md format, run `designmd lint --format json DESIGN.md` and inspect its findings. Contrast problems can be warnings even when the process exits successfully.
+
+## Installed on both machines
+
+| Component | Configuration |
+| --- | --- |
+| Antigravity CLI | 1.5.23 when checked December 3, 2026. `clg` selects Gemini 4 Neon High as coordinator and requests Hydrogen Medium workers and a Neon High verifier. It uses sandboxed `accept-edits`; the Mac account reported that explicit `auto` mode fell back to default. |
+| work-tools 1.0.0 | Six [Addy Osmani workflows](https://github.com/addyosmani/agent-skills/tree/57d90c8b288b6d87787e6451f24af6e095ef4488) cover debugging, code review, performance, frontend UI, browser testing and accessibility. Three [Google skills](https://github.com/google/skills/tree/070438eb823484675d5a01b82fe2f5f7c042dd2a) cover the Cloud Gemini API, mobile ads setup and rewarded ads. The Cloud API guide applies when building an API integration. |
+| egm 0.2.0 | Eight skills and ten reviewer and coordinator roles from [Google’s EGM project](https://github.com/google/elephant-goldfish-model/tree/2ed43dcb6afb4f5e26fa8b1c73f93ca3c1ec4057). Use a design review or drift report when a fresh opinion on an architecture decision is worth the extra turns. |
+| DESIGN.md CLI | The npm release `@google/design.md@0.4.0` provides `designmd` on both user paths. |
+| Browser QA | Native `/browser` uses Chrome DevTools on demand. Chrome 158 and Node/npx were present on both systems. Normal interactive use may ask you to approve the Chrome connection. [Browser setup](https://antigravity.google/docs/commands/browser) |
+ 
+The two plugins contain 17 skills, 10 agent definitions and zero automatic hooks or extra MCP registrations. A fresh `agy plugin list` shows registered components. The source revisions are pinned; updating the CLI does not update the selected skill files. Each machine runs its own swarm and uses that machine’s workspace. Native swarm members and model calls consume account quota. Cloud and Workspace integrations have separate credentials and may have separate costs.
+
+## Checks performed December 3, 2026
+
+- **Mac.** A live Neon session read a fresh workspace marker. In a separate native swarm, a Hydrogen Medium worker and an independent Neon High verifier returned two different markers on board posts 3 and 4. The live account also accepted sandboxed `accept-edits`. 
+- **Windows.** A fresh terminal resolved `clg` and `designmd`. The project picker accepted a number, a name with spaces, a quoted path and `.`. The Chrome, Node, plugin files and lists were checked locally. The local Google CLI requested first-time sign-in. Run `agy` in Windows Terminal, complete the Google sign-in, then use `clg --doctor` to check the account model catalog.
+- **Both.** Profile previews route Forge, game, and web tasks to their respective checks. The design linter produced structured findings. An isolated Chrome DevTools MCP session on each machine opened a disposable local page, clicked a button and read back the changed page. Interactive `/browser` with a personal Chrome session was not tested.
+
+## Sources and project-specific tools
+
+1. **Addy Osmani’s Agent Skills.** Reusable engineering workflows cover debugging, incremental changes, code review, frontend implementation and performance. Select the workflows you regularly need. Keep each game’s build, art and release instructions authoritative. [Repository](https://github.com/addyosmani/agent-skills)
+2. **Gemini CLI.** Google moved personal Free, Pro and Ultra terminal workflows to Antigravity on June 18, 2026. Use `agy` for Gemini 4 on both computers. The older client still serves Code Assist organizations and some legacy paid configurations. [Repository](https://github.com/google-gemini/gemini-cli) · [Google’s transition guide](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)
+3. **Google Agent Skills.** Product-specific instructions cover Gemini APIs, Firebase, Cloud Run and mobile ads. Choose by the services a project uses. Some plugin bundles also connect an MCP server and require service credentials. [Repository](https://github.com/google/skills)
+4. **Elephant Goldfish Model.** One agent drafts a specification with project context. Fresh-context reviewers challenge it against source material. Useful before changing Forge’s model pipeline or comparing a design document with implementation. Use the CLI for independent reviewers. [Repository](https://github.com/google/elephant-goldfish-model) · [Harness compatibility](https://github.com/google/elephant-goldfish-model/blob/main/docs/harnesses.md)
+5. **DESIGN.md.** Check in typography, colors and design rationale alongside each website or game UI. The local CLI lints tokens and contrasts, and compares revisions. Its `designmd` alias avoids Windows treating the executable as a Markdown document. [Repository](https://github.com/google-labs-code/design.md)
+6. **A2UI.** An agent streams structured layouts that your app renders with trusted components. A web renderer could power an interactive Forge QA panel on both machines. It requires application integration. [Repository](https://github.com/a2ui-project/a2ui)
+7. **Stitch Design Skills.** Use for screen prototyping, React conversion or walkthroughs of a Stitch project. These workflows need an authenticated remote Stitch MCP connection. Uploading existing screens or code sends that material to Stitch. [Repository](https://github.com/google-labs-code/stitch-skills)
+8. **Gemini API Cookbook.** Example notebooks cover image and video understanding, tool calls and evaluation. Useful for testing a Forge screenshot rubric. Running examples consumes API quota, and Neon uses the paid Developer API tier. [Repository](https://github.com/google-gemini/cookbook)
+9. **Agent2Agent.** Independent services discover capabilities and exchange tasks and artifacts. Useful if a Mac coordinator hands renders to a Windows worker. You must supply the worker endpoint, authentication and artifact storage. [Repository](https://github.com/a2aproject/A2A)
+10. **Python Agent Development Kit.** Build a persistent agent application with explicit workflow branches, retries, state and evaluation. Use a project environment when a repeatable production workflow outgrows an interactive terminal session. [Repository](https://github.com/google/adk-python)
+11. **AX.** Declares sandboxed tasks, models and workspaces for running large batches on a cluster. Upstream warns of breaking changes and currently offers no native Windows binary. Consider it for a dedicated infrastructure project. [Repository](https://github.com/google/ax)
+12. **ADK Recipes.** Runnable examples demonstrate agent patterns such as OAuth, session memory and retrieval. Borrow one that fits a named application and inspect its service dependencies. [Repository](https://github.com/google/adk-recipes)
+13. **Chrome DevTools MCP.** Inspect console errors, network requests, screenshots and performance traces. Antigravity’s native `/browser` uses this server with Node/npx and running local Chrome 144+. Enable remote debugging and accept Chrome’s connection prompt on that machine. [Repository](https://github.com/ChromeDevTools/chrome-devtools-mcp) · [Google’s browser command](https://antigravity.google/docs/commands/browser)
+14. **LangExtract.** Extract structured fields from text and trace matches to source passages. Useful for indexing design notes or QA reports. Check unmatched fields before importing results. [Repository](https://github.com/google/langextract)
+15. **Google Workspace CLI.** The pasted repository provides the community `gws` client. For a new Drive, Gmail or Calendar integration, use Google’s supported `gwscli` and grant the scopes that workflow requires. [Community repository](https://github.com/googleworkspace/cli) · [Official Workspace CLI](https://developers.google.com/workspace/guides/workspace-cli)
+16. **MCP Toolbox for Databases.** Expose specific database queries to agents. Scope it to a project with an actual database, such as querying a game telemetry schema with a read-only account. [Repository](https://github.com/googleapis/mcp-toolbox)

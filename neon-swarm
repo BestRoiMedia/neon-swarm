@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Launch a project-scoped team on the native Antigravity swarm board."""
+import argparse
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+
+TOOL = Path(__file__).resolve().parent
+GAMES = TOOL.parent.parent
+PROFILES = ("forge", "game", "web", "general")
+COORDINATOR = "gemini-4-neon-high"
+WORKER = "gemini-4-hydrogen-medium"
+
+
+def project_profile(project):
+    parts = {part.casefold() for part in project.parts}
+    forge_names = {"forge-ultimate", "forge", "forge characters", "forge rooms", "forge motion library"}
+    if parts & forge_names or (project / "MODEL_FROM_SHEET.md").is_file():
+        return "forge"
+    if "websites" in parts:
+        return "web"
+    if "games" in parts or (project / "project.godot").is_file() or (project / "ProjectSettings").is_dir():
+        return "game"
+    if any((project / name).exists() for name in
+           ("next.config.js", "next.config.ts", "vite.config.ts", "astro.config.mjs", "index.html")):
+        return "web"
+    return "general"
+
+
+def current_project():
+    cwd = Path.cwd()
+    collections = {GAMES, GAMES.parent, GAMES.parent / "websites", GAMES.parent / "apps"}
+    project_parents = collections | {GAMES.parent / "Forge Characters", GAMES.parent / "Forge Rooms"}
+    for directory in (cwd, *cwd.parents):
+        if directory in collections or directory == Path.home():
+            break
+        markers = (".git", "AGENTS.md", "CLAUDE.md")
+        if directory.parent in project_parents or any((directory / name).exists() for name in markers):
+            return directory
+    return cwd
+
+
+def visible_folders(parent):
+    if not parent.is_dir():
+        return []
+    return sorted((path for path in parent.iterdir() if not path.name.startswith(".") and path.is_dir()),
+                  key=lambda path: path.name.casefold())
+
+
+def project_choices():
+    work = GAMES.parent
+    collections = (GAMES, work / "apps", work / "websites")
+    choices = []
+    for collection in collections:
+        for folder in visible_folders(collection):
+            choices.append(folder)
+            if collection == GAMES and folder.name.startswith("_tools"):
+                choices.extend(child for child in visible_folders(folder) if (child / "AGENTS.md").is_file())
+    choices.extend(path for path in visible_folders(work) if path not in collections)
+    return choices
+
+
+def choose_project(folder=None):
+    if folder is None:
+        root = GAMES.parent
+        choices = project_choices()
+        prompt = f"Projects in {root}. Enter a number, project name, or folder path."
+    else:
+        root = folder
+        choices = visible_folders(root)
+        prompt = f"Folders in {root}. Choose a folder, or type . to use this folder."
+        if not choices:
+            print(f"No visible subfolders in {root}.")
+            return root
+
+    shown = choices
+    while True:
+        print(prompt)
+        for number, path in enumerate(shown, 1):
+            print(f"  {number:2}. {path.relative_to(root)}")
+        answer = input("Project › ").strip()
+        if folder is not None and answer == ".":
+            return root
+        if not answer:
+            raise ValueError("Enter the project folder to open.")
+        if answer == "*":
+            shown = choices
+            continue
+        if answer.isdecimal():
+            if 1 <= int(answer) <= len(shown):
+                return shown[int(answer) - 1]
+            print(f"Choose a number from 1 to {len(shown)} or enter a folder path.")
+            continue
+        if "/" not in answer:
+            term = answer.casefold()
+            matches = [path for path in choices if path.name.casefold() == term]
+            if not matches and not Path(answer).expanduser().is_dir():
+                matches = [path for path in choices if term in path.name.casefold()]
+            if len(matches) == 1:
+                return matches[0]
+            if matches:
+                print("Several folders match. Pick one below, or type * for the full list.")
+                shown = matches
+                continue
+        path = Path(answer).expanduser()
+        if not path.exists() and ("\\" in answer or answer.startswith(('"', "'"))):
+            words = shlex.split(answer)
+            if len(words) == 1:
+                path = Path(words[0]).expanduser()
+        if not path.is_dir() and not path.is_absolute() and (root / path).is_dir():
+            path = root / path
+        if path.is_dir():
+            return path
+        print("Folder not found. Enter another name or drag a folder here from Finder.")
+
+
+def read_brief(project, profile, task):
+    role_text = (TOOL / "profiles" / (profile + ".md")).read_text(encoding="utf-8").strip()
+    rules = []
+    if GAMES in (project, *project.parents) and (GAMES / "AGENTS.md").is_file():
+        rules.append(f"Follow {GAMES / 'AGENTS.md'} and {GAMES / 'CLAUDE.md'} first, then project instructions. "
+                     "Read the shared ART_PROCESS.md when working on art or animation. Keep purchased motion assets "
+                     "in the library. Use the iOS build wrapper for iOS work. Serialize jobs on the shared GPU. "
+                     "Leave store submissions and legal declarations to Mitch. Report any paid image or judge calls.")
+    if GAMES / "Grimwood Manors" in (project, *project.parents):
+        rules.append("Mitch stopped the previous Grimwood Android test. Start Android testing only if the current request asks for it.")
+    return "\n\n".join([
+        "/swarm " + task,
+        "Coordinate using the native swarm(action:title) and swarm(action:add) tools. Post each brief on the board with its scope and applicable project rules. "
+        f"Assign {WORKER} (Gemini 4 Hydrogen Medium) to the specialist workers and {COORDINATOR} "
+        "(Gemini 4 Neon High) to @verifier. Record actual assignments on the board if the picker differs.",
+        role_text,
+        "Apply only the roles and checks relevant to this task. Give workers disjoint files, or make one read-only "
+        "when work overlaps. For a review request, inspect and report. For a build or fix request, implement and test "
+        "in the selected project. Respect existing changes and project instructions, including any platform stops. "
+        "Never print credentials. A verifier must independently inspect the output or run the relevant checks and "
+        "post its evidence. Return the result, paths and any outstanding checks after the verification post.",
+        *rules,
+    ])
+
+
+def doctor():
+    agy = shutil.which("agy")
+    print(f"Launcher: {TOOL / 'neon-swarm'}")
+    missing = [name for name in PROFILES if not (TOOL / "profiles" / (name + ".md")).is_file()]
+    if missing:
+        print("Missing profiles: " + ", ".join(missing), file=sys.stderr)
+        return 1
+    if not agy:
+        print("Install Antigravity CLI and sign in, then rerun --doctor.", file=sys.stderr)
+        return 1
+    print(f"Antigravity: {agy}", flush=True)
+    version = subprocess.run([agy, "--version"], check=False)
+    catalog = subprocess.run([agy, "models"], capture_output=True, text=True, check=False, timeout=45)
+    if catalog.returncode:
+        print("Model catalog unavailable. Open agy to check sign-in, then retry.", file=sys.stderr)
+        return 1
+    models = {line.split()[0] for line in catalog.stdout.splitlines() if line.split()}
+    for model in (COORDINATOR, WORKER):
+        print(f"{model}: {'available' if model in models else 'unavailable'}")
+    return int(bool(version.returncode) or not {COORDINATOR, WORKER} <= models)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    folders = parser.add_mutually_exclusive_group()
+    folders.add_argument("--project", type=Path, help="exact project directory (default: current project)")
+    folders.add_argument("--choose", action="store_true", help="choose a project from Terminal")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--doctor", action="store_true", help="check the CLI and signed-in model catalog")
+    modes.add_argument("--preview", action="store_true", help="print the brief locally, without starting agents")
+    parser.add_argument("--profile", choices=PROFILES, help="override automatic profile selection")
+    parser.add_argument("task", nargs="?", help="task and success condition, quoted as one argument")
+    args = parser.parse_args()
+    if args.doctor:
+        return doctor()
+    if args.project is not None:
+        project = args.project.expanduser()
+    elif args.choose:
+        project = choose_project()
+    elif args.task is None:
+        project = choose_project(Path.cwd())
+    elif Path.cwd() in (Path.home(), GAMES, GAMES.parent, GAMES.parent / "websites", GAMES.parent / "apps"):
+        project = choose_project()
+    else:
+        project = current_project()
+    project = project.resolve(strict=True)
+    if not project.is_dir():
+        parser.error(f"Project must be a directory: {project}")
+    profile = args.profile or project_profile(project)
+    if args.task is None:
+        print(f"{project}  ·  {profile} team")
+    task = (args.task if args.task is not None else input("What should the swarm do? › ")).strip()
+    if not task:
+        parser.error("Give the team a task and an observable result.")
+    brief = read_brief(project, profile, task)
+    if args.preview:
+        print(f"Project: {project}\nProfile: {profile}\n\n{brief}")
+        return 0
+    agy = shutil.which("agy")
+    if not agy:
+        parser.error("Antigravity CLI is missing from PATH. Run neon-swarm --doctor.")
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        parser.error("Start the swarm in an interactive terminal, or use --preview.")
+    print(f"Starting {profile} in {project}. Open /swarm board to see the workers.", flush=True)
+    os.chdir(project)
+    os.execv(agy, [agy, "--model", COORDINATOR, "--mode", "accept-edits", "--sandbox", "-i", brief])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (OSError, ValueError, EOFError, subprocess.TimeoutExpired) as exc:
+        sys.exit(f"neon-swarm: {exc}")
